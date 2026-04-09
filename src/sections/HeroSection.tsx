@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, Phone, Server, Globe, Mail, Code, Palette, Sparkles, Cpu, Users, BarChart3, Calendar, Ticket } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Phone, Server, Globe, Mail, Code, Palette, Sparkles, Cpu, Users, BarChart3, Calendar, Ticket, Play, Pause } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 // Service icons data
@@ -70,42 +70,45 @@ const slides = [
 
 export function HeroSection() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
+  // Auto-play interval
   useEffect(() => {
-    if (!isAutoPlaying) return;
+    if (isPaused) return;
     
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 6000);
+    }, 8000); // 8 segundos para dar tiempo a leer
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying]);
+  }, [isPaused]);
 
-  const goToSlide = (index: number) => {
+  const goToSlide = useCallback((index: number) => {
     setCurrentSlide(index);
-    setIsAutoPlaying(false);
-    setTimeout(() => setIsAutoPlaying(true), 10000);
-  };
+  }, []);
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % slides.length);
-    setIsAutoPlaying(false);
-    setTimeout(() => setIsAutoPlaying(true), 10000);
-  };
+  }, []);
 
-  const prevSlide = () => {
+  const prevSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-    setIsAutoPlaying(false);
-    setTimeout(() => setIsAutoPlaying(true), 10000);
-  };
+  }, []);
+
+  const togglePause = useCallback(() => {
+    setIsPaused((prev) => !prev);
+  }, []);
 
   const currentSlideData = slides[currentSlide];
 
   return (
     <section id="home" className="relative bg-white overflow-hidden">
       {/* Slider */}
-      <div className="relative h-[600px] lg:h-[700px]">
+      <div 
+        className="relative h-[600px] lg:h-[700px]"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
         <AnimatePresence mode="wait">
           {slides.map((slide, index) => (
             index === currentSlide && (
@@ -156,33 +159,19 @@ export function HeroSection() {
                     {currentSlideData.subheadline}
                   </p>
 
-                  {/* CTAs */}
-                  <div className="flex flex-col sm:flex-row items-start gap-4">
-                    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                      <Button
-                        size="lg"
-                        className="bg-[#0b1e33] text-white font-semibold px-8 py-6 text-lg hover:bg-[#03bfcc] transition-all"
-                        asChild
-                      >
-                        <a href="https://wa.me/56955321254" target="_blank" rel="noopener noreferrer">
-                          {currentSlideData.cta}
-                          <ArrowRight className="w-5 h-5 ml-2" />
-                        </a>
-                      </Button>
-                    </motion.div>
-                    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                      <Button
-                        size="lg"
-                        variant="outline"
-                        className="border-[#0b1e33]/30 text-[#0b1e33] hover:bg-[#0b1e33]/5 px-8 py-6 text-lg"
-                        asChild
-                      >
-                        <a href="#pricing">
-                          Ver planes desde $39.990/año
-                        </a>
-                      </Button>
-                    </motion.div>
-                  </div>
+                  {/* CTA */}
+                  <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                    <Button
+                      size="lg"
+                      className="bg-[#0b1e33] text-white font-semibold px-8 py-6 text-lg hover:bg-[#03bfcc] transition-all"
+                      asChild
+                    >
+                      <a href="https://wa.me/56955321254" target="_blank" rel="noopener noreferrer">
+                        {currentSlideData.cta}
+                        <ArrowRight className="w-5 h-5 ml-2" />
+                      </a>
+                    </Button>
+                  </motion.div>
                 </motion.div>
               </AnimatePresence>
 
@@ -191,6 +180,7 @@ export function HeroSection() {
                 <button
                   onClick={prevSlide}
                   className="p-2 rounded-full border border-[#0b1e33]/30 text-[#0b1e33] hover:bg-[#0b1e33] hover:text-white transition-colors"
+                  aria-label="Slide anterior"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -206,6 +196,7 @@ export function HeroSection() {
                           ? 'w-8 bg-[#03bfcc]' 
                           : 'w-2 bg-[#0b1e33]/30 hover:bg-[#0b1e33]/50'
                       }`}
+                      aria-label={`Ir al slide ${index + 1}`}
                     />
                   ))}
                 </div>
@@ -213,10 +204,30 @@ export function HeroSection() {
                 <button
                   onClick={nextSlide}
                   className="p-2 rounded-full border border-[#0b1e33]/30 text-[#0b1e33] hover:bg-[#0b1e33] hover:text-white transition-colors"
+                  aria-label="Siguiente slide"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
+
+                {/* Pause/Play Button */}
+                <button
+                  onClick={togglePause}
+                  className={`p-2 rounded-full border transition-colors ml-2 ${
+                    isPaused 
+                      ? 'border-[#03bfcc] bg-[#03bfcc] text-white' 
+                      : 'border-[#0b1e33]/30 text-[#0b1e33] hover:bg-[#0b1e33] hover:text-white'
+                  }`}
+                  aria-label={isPaused ? 'Reproducir' : 'Pausar'}
+                  title={isPaused ? 'Reproducir carrusel' : 'Pausar carrusel'}
+                >
+                  {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                </button>
               </div>
+
+              {/* Status indicator */}
+              <p className="text-xs text-[#0b1e33]/40 mt-3">
+                {isPaused ? 'Carrusel pausado' : 'Carrusel en reproducción'}
+              </p>
             </div>
 
             {/* Right - Stats Card - Connected to current slide */}
